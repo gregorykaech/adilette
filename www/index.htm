@@ -1,0 +1,58 @@
+<html>
+	<head>
+	  <meta name="viewport" content="width=device-width, initial-scale=1">
+	  <script src="jquery-3.4.1.min.js"></script>
+		<script>
+			$(document).ready(function(){			
+				$.get("/battery", function(data, status){
+					$("#battery").text(data);
+					var a = parseFloat(data);
+					if (a < 3.6) $("#battery-icon").attr('src','battery-empty.png');
+					else if (a < 3.75) $("#battery-icon").attr('src','battery-low.png');
+					else if (a < 3.83) $("#battery-icon").attr('src','battery-mid.png');
+					else if (a < 3.92) $("#battery-icon").attr('src','battery-high.png');
+					else $("#battery-icon").attr('src','battery-full.png');
+				});
+			});
+		</script>
+	</head>
+	<body>
+		<h2>
+			<img src="adilette.jpg" width="50px"> adilette
+			<img id="battery-icon" src="" height="30px" align="right"> 
+		</h2>
+		<hr>
+		
+		<!-- File upload -->
+		<br>
+		<form action='/upload' method='POST' enctype="multipart/form-data">
+		<label>Upload a file:</label>
+		<input type="file" name="file" accept="audio/mpeg" onchange="javascript:submit()">
+		
+		<!-- Battery -->
+		<br><br>
+		<label>Battery: <span id="battery"/></label>V
+
+		<!-- Mp3 player -->
+		<p>Click to play music:</p>
+		<figure>
+			<audio controls src="/sd/0001.mp3">
+				<code>audio</code> 
+			</audio>
+		</figure>
+		<figure>
+			<audio controls src="/sd/0002.mp3">
+				<code>audio</code> 
+			</audio>
+		</figure>
+		<figure>
+			<audio controls src="/sd/0003.mp3">
+				<code>audio</code> 
+			</audio>
+		</figure>
+				
+		<!-- QR WiFi -->
+		<p><a href="wifi.png">QR to connect WiFi</a></p>
+
+	</body>
+</html>
