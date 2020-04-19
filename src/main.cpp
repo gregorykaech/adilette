@@ -72,27 +72,32 @@ void initWebserver() {
 
     // root request
     server.on("/", [](AsyncWebServerRequest *request) {
-        ESP_LOGD(MAIN_TAG, "\nhandle root");
+        ESP_LOGD(MAIN_TAG, "handle root");
         request->redirect("/sd/");
     });
 
     // battery check
     server.on("/battery", HTTP_GET, [](AsyncWebServerRequest *request) {
-        Serial.println("\nGET /battery");
-        ESP_LOGD(MAIN_TAG, "\nhandle root");
+        ESP_LOGD(MAIN_TAG, "GET /battery");
         request->send(200, "text/plain", String(analogRead(35) / 4096.0 * 7.445));
+    });
+
+    // rhythm check
+    server.on("/rhythm", HTTP_GET, [](AsyncWebServerRequest *request) {
+        ESP_LOGD(MAIN_TAG, "GET /rhythm");
+        request->send(200, "text/plain", String(step.getRhythm()));
     });
 
     // upload a file to SD
     server.on("/upload", HTTP_POST,
               [](AsyncWebServerRequest *request) {
-                  ESP_LOGD(MAIN_TAG, "\nPOST /upload");
+                  ESP_LOGD(MAIN_TAG, "POST /upload");
                   request->send(200, "text/plain", "uploading...");
               },
               [](AsyncWebServerRequest *request, String filename, size_t index,
                  uint8_t *data, size_t len, bool final) {
                   if (!index) {
-                      ESP_LOGD(MAIN_TAG, "\nstart uploading %s", filename.c_str());
+                      ESP_LOGD(MAIN_TAG, "start uploading %s", filename.c_str());
                       String file = String("/www/") + filename;
                       request->_tempFile = SD.open(file.c_str(), FILE_WRITE);
                   }
@@ -100,12 +105,18 @@ void initWebserver() {
                   request->_tempFile.write(data, len);
 
                   if (final) {
-                      ESP_LOGD(MAIN_TAG, "\nuploading %s (%u B) ended", filename.c_str(),
+                      ESP_LOGD(MAIN_TAG, "uploading %s (%u B) ended", filename.c_str(),
                                index + len);
                       request->_tempFile.close();
                       request->redirect("/");
                   }
               });
+    // rhythm check
+    server.on("/favicon.ico", HTTP_GET, [](AsyncWebServerRequest *request) {
+        ESP_LOGD(MAIN_TAG, "GET /favicon.ico");
+        request->send(200);
+    });
+
 
     // Map spiffs and sd. On the fs, the files must be saved undo /www/
     server.serveStatic("/spiffs/", SPIFFS, "/www/");
@@ -131,7 +142,6 @@ void initAccelerometer() {
     Serial.printf("tapDetectionOnX:%d\n", adxl.isTapDetectionOnX());
     Serial.printf("tapDetectionOnY:%d\n", adxl.isTapDetectionOnY());
     Serial.printf("tapDetectionOnZ:%d\n", adxl.isTapDetectionOnZ());
-    Serial.println("registers");
 }
 
 
@@ -176,6 +186,7 @@ void setup() {
 
 
 void loop() {
+    return;
     //
     // If new step then add it to the step
     // counter and switch on the led animation.
