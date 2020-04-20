@@ -14,12 +14,14 @@
 #include "Step.h"
 #include <SparkFun_ADXL345.h>
 
+#define MAIN_TAG "MAIN";
+#define WIFI_SSID "adilette"
+#define WIFI_PWD "adilette"
 
 AsyncWebServer server(80);
 Step step;
 ADXL345 adxl = ADXL345();
 
-const char *MAIN_TAG = "MAIN";
 
 void initSerial() {
     ESP_LOGI(MAIN_TAG, "Initialize Serial to 9600 baud");
@@ -47,10 +49,9 @@ void initFileSystem() {
  */
 void initWiFi() {
     ESP_LOGI(MAIN_TAG, "WiFi configuration");
-    WiFi.softAP("adilette", "adilette");
-    ESP_LOGI(MAIN_TAG, "SSID: adilette");
-    ESP_LOGI(MAIN_TAG, "AP IP address: ");
-    Serial.println(WiFi.softAPIP());
+    WiFi.softAP(WIFI_SSID, WIFI_PWD);
+    ESP_LOGI(MAIN_TAG, "SSID: %s", WIFI_SSID);
+    ESP_LOGI(MAIN_TAG, "AP IP address: %s", WiFi.softAPIP().toString().c_str());
 }
 
 
@@ -137,11 +138,11 @@ void initAccelerometer() {
     // Print configuration
     //
     ESP_LOGI(MAIN_TAG, "Configure ADXL345");
-    Serial.printf("tapDuration:%d\n", adxl.getTapDuration());
-    Serial.printf("tapThreshold:%d\n", adxl.getTapThreshold());
-    Serial.printf("tapDetectionOnX:%d\n", adxl.isTapDetectionOnX());
-    Serial.printf("tapDetectionOnY:%d\n", adxl.isTapDetectionOnY());
-    Serial.printf("tapDetectionOnZ:%d\n", adxl.isTapDetectionOnZ());
+    ESP_LOGI(MAIN_TAG, "  tapDuration:%d", adxl.getTapDuration());
+    ESP_LOGI(MAIN_TAG, "  tapThreshold:%d", adxl.getTapThreshold());
+    ESP_LOGI(MAIN_TAG, "  tapDetectionOnX:%d", adxl.isTapDetectionOnX());
+    ESP_LOGI(MAIN_TAG, "  tapDetectionOnY:%d", adxl.isTapDetectionOnY());
+    ESP_LOGI(MAIN_TAG, "  tapDetectionOnZ:%d", adxl.isTapDetectionOnZ());
 }
 
 
