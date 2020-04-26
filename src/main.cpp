@@ -12,6 +12,7 @@
 #include "SD.h"
 #include "SPIFFS.h"
 #include "Step.h"
+#include "sdtop3tobt.h"
 #include <SparkFun_ADXL345.h>
 
 #define MAIN_TAG "MAIN";
@@ -25,7 +26,7 @@ ADXL345 adxl = ADXL345();
 
 void initSerial() {
     ESP_LOGI(MAIN_TAG, "Initialize Serial to 9600 baud");
-    Serial.begin(9600);
+    Serial.begin(115200);
     Serial.println();
 }
 
@@ -34,10 +35,11 @@ void initSerial() {
  * Configure and start SPIFFS and SD
  */
 void initFileSystem() {
-    ESP_LOGI(MAIN_TAG, "Start SPIFFS and SD");
-    if (!SPIFFS.begin()) {
-        ESP_LOGE(MAIN_TAG, "Start SPIFFS failed");
-    }
+//    ESP_LOGI(MAIN_TAG, "Start SPIFFS");
+//    if (!SPIFFS.begin()) {
+//        ESP_LOGE(MAIN_TAG, "Start SPIFFS failed");
+//    }
+    ESP_LOGI(MAIN_TAG, "Start SD");
     if (!SD.begin()) {
         ESP_LOGE(MAIN_TAG, "Start SD failed");
     }
@@ -179,10 +181,11 @@ void writeRhythm(Step::Rhythm rhythm) {
 void setup() {
     initSerial();
     initFileSystem();
-    initWiFi();
-    initMDNS();
-    initWebserver();
-    initAccelerometer();
+//    initWiFi();
+//    initMDNS();
+//    initWebserver();
+//    initAccelerometer();
+    initAudioPipeline();
 }
 
 
