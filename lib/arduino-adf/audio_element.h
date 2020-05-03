@@ -273,6 +273,18 @@ esp_err_t audio_element_setinfo(audio_element_handle_t el, audio_element_info_t 
 esp_err_t audio_element_getinfo(audio_element_handle_t el, audio_element_info_t *info);
 
 /**
+ * @brief      Get audio element state.
+ *
+ * @param[in]  el    The audio element handle
+ * @param      state  The state pointer
+ *
+ * @return
+ *     - ESP_OK
+ *     - ESP_FAIL
+ */
+esp_err_t audio_element_getstate(audio_element_handle_t el, audio_element_state_t *state);
+
+/**
  * @brief      Set audio element URI.
  *
  * @param[in]  el    The audio element handle

@@ -3,6 +3,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="jquery-3.4.1.min.js"></script>
     <script>
+        function disableadmin() {
+            $.ajax({
+                url: '/disableadmin',
+                type: 'PUT'
+            });
+            $("body").replaceWith( "bye!" );
+        }
+
         function updateBattery() {
             $.get("/battery", function (data, status) {
                 $("#battery").text(data);
@@ -19,15 +27,16 @@
             $.get("/rhythm", function (data, status) {
                 let a = parseFloat(data);
                 let rhythm = "undefined";
-                if (a == 0) rhythm = "slow";
-                else if (a == 1) rhythm = "middle";
-                else if (a == 2) rhythm = "fast";
+                if (a == 0) rhythm = "unknown";
+                else if (a == 1) rhythm = "slow";
+                else if (a == 2) rhythm = "middle";
+                else if (a == 3) rhythm = "fast";
                 $('#rhythm').text(rhythm);
             });
         }
 
-        $(document).ready(function(){
-            $("#qr").click(function(){
+        $(document).ready(function () {
+            $("#qr").click(function () {
                 $("#qrpng").toggle("fast");
             });
         });
@@ -40,41 +49,52 @@
 </h2>
 <hr>
 
-<!-- Battery -->
-<label>Battery: <span id="battery"/>0</label>V
+<div style="border: 2px solid #1c75c8; padding: 3px; background-color: #c5ddf6; border-radius: 10px;">
+    <!-- Battery -->
+    <label>Battery: <span id="battery"/>0</label>V
 
-<!-- Rhythm -->
-<br><br>
-<label>Rhythm: <span id="rhythm"/>undefined</label>
+    <!-- Rhythm -->
+    <br><br>
+    <label>Rhythm: <span id="rhythm"/>undefined</label>
 
-<!-- File upload -->
-<br><br>
-<form action='/upload' method='POST' enctype="multipart/form-data">
-    <label>Upload a file:</label>
-    <input type="file" name="file" accept="audio/mpeg" onchange="javascript:submit()">
-</form>
-
+    <!-- File upload -->
+    <br><br>
+    <form action='/upload' method='POST' enctype="multipart/form-data">
+        <label>Upload a file:</label>
+        <input type="file" name="file" accept="audio/mpeg" onchange="javascript:submit()">
+    </form>
+</div>
+<br>
+<!-- Mp3 player -->
+<div style="border: 2px solid #1c75c8; padding: 3px; background-color: #c5ddf6; border-radius: 10px;">Play music
+    <figure>
+        <figcaption>slow.mp3</figcaption>
+        <audio controls preload="none" src="/sd/slow.mp3">
+            <code>audio</code>
+        </audio>
+    </figure>
+    <figure>
+        <figcaption>middle.mp3</figcaption>
+        <audio controls preload="none" src="/sd/middle.mp3">
+            <code>audio</code>
+        </audio>
+    </figure>
+    <figure>
+        <figcaption>fast.mp3</figcaption>
+        <audio controls preload="none" src="/sd/fast.mp3">
+            <code>audio</code>
+        </audio>
+    </figure>
+</div>
 <!-- QR WiFi -->
+<br>
 <button id="qr">WiFi QR code</button>
 <br><img id="qrpng" src="wifi.png" style="display: none">
 
-<!-- Mp3 player -->
-<!--<p>Play music:</p>
-<figure>
-    <audio controls src="/sd/0001.mp3">
-        <code>audio</code>
-    </audio>
-</figure>
-<figure>
-    <audio controls src="/sd/0002.mp3">
-        <code>audio</code>
-    </audio>
-</figure>
-<figure>
-    <audio controls src="/sd/0003.mp3">
-        <code>audio</code>
-    </audio>
-</figure>-->
+<!-- Quit admin mode -->
+<br>
+<button id="admin" onclick="disableadmin()">Quit admin mode</button>
+
 <script>
     updateRhythm();
     updateBattery();

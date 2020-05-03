@@ -12,7 +12,7 @@ class Step {
 
 public:
     enum Rhythm {
-        slow, middle, fast
+        unknown, slow, middle, fast
     };
 
     long getStepCounter() const;
@@ -24,7 +24,7 @@ public:
 private:
     long stepCounter = 0;
     long refTimestamp = 0;
-    Rhythm rhythm = slow;
+    Rhythm rhythm = unknown;
 
     void updateRhythm();
 };

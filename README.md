@@ -2,6 +2,8 @@
 
 ## Hardware
 WEMOS Lolin D32 Pro > [documentation](https://docs.wemos.cc/en/latest/d32/d32_pro.html) <br>
+![d32proimg](https://docs.wemos.cc/en/latest/_static/boards/d32_pro_v2.0.0_1_16x16.jpg)
+
 ![d32pro](https://docs.wemos.cc/en/latest/_static/boards/d32_pro_v2.0.0_3_16x9.jpg)
 
 <br>LiPo Akku 1500mAh JST 2.0 / Lithium Ion Polymer >
@@ -54,15 +56,17 @@ __Remarque__: la batterie se recharche à l'aide du cable micro USB. On peut con
  ![qr](www\wifi.png)
  - Dans un navigateur taper ``http://192.168.4.1``
 #### Charger de la musique 
-Le morceau qui sera joué lorsque le rythme _slow_ sera actif doit s'appeler _0001.mp3_.
-Le rythme _middle_ correspondera au fichier _0002.mp3_ et le rythme _fast_ au fichier _0003.mp3_.
+Le morceau qui sera joué lorsque le rythme _slow_ sera actif doit s'appeler _slow.mp3_.
+Le rythme _middle_ correspondera au fichier _middle.mp3_ et le rythme _fast_ au fichier _fast.mp3_.
 <br>Pour remplacer un fichier
 - Section _Upload a file_, appuyer sur _Choisir un fichier_  
 - Selectionner un fichier mp3 puis appuyer sur _Ouvrir_
-- Un fois chargé, on peut écouter le morceau en tapant ``http://192.168.4.1/sd/0001.mp3`` ``0002.mp3`` ``0003.mp3``
+- Un fois chargé, on peut écouter le morceau en tapant ``http://192.168.4.1/sd/slow.mp3`` ``middle.mp3`` ``fast.mp3``
 
 #### Divers
 La console d'administration permet également
 - de contrôler l'état de charge de la batterie
 - d'afficher le rythme actuel:  _slow_, _middle_ ou _fast_
 - d'afficher le QR pour se connecter au WiFi
+- d'écouter le fichier ``slow.mp3`` ``middle.mp3`` ``fast.mp3``
+- de quitter le mode ``administartion`` 

@@ -43,21 +43,21 @@ static const char *TAG = "AUDIO_ELEMENT";
  *  I/O Element Abstract
  */
 typedef struct io_callback {
-    stream_func                 cb;
-    void                        *ctx;
+    stream_func cb;
+    void *ctx;
 } io_callback_t;
 
 /**
  *  Audio Callback Abstract
  */
 typedef struct audio_callback {
-    event_cb_func               cb;
-    void                        *ctx;
+    event_cb_func cb;
+    void *ctx;
 } audio_callback_t;
 
 typedef struct audio_multi_rb {
-    ringbuf_handle_t            *rb;
-    int                         max_rb_num;
+    ringbuf_handle_t *rb;
+    int max_rb_num;
 } audio_multi_rb_t;
 
 typedef enum {
@@ -72,57 +72,57 @@ typedef enum {
 
 struct audio_element {
     /* Functions/RingBuffers */
-    io_func                     open;
-    ctrl_func                   seek;
-    process_func                process;
-    io_func                     close;
-    io_func                     destroy;
-    io_type_t                   read_type;
+    io_func open;
+    ctrl_func seek;
+    process_func process;
+    io_func close;
+    io_func destroy;
+    io_type_t read_type;
     union {
-        ringbuf_handle_t        input_rb;
-        io_callback_t           read_cb;
+        ringbuf_handle_t input_rb;
+        io_callback_t read_cb;
     } in;
-    io_type_t                   write_type;
+    io_type_t write_type;
     union {
-        ringbuf_handle_t        output_rb;
-        io_callback_t           write_cb;
+        ringbuf_handle_t output_rb;
+        io_callback_t write_cb;
     } out;
 
-    audio_multi_rb_t            multi_in;
-    audio_multi_rb_t            multi_out;
+    audio_multi_rb_t multi_in;
+    audio_multi_rb_t multi_out;
 
     /* Properties */
-    bool                        is_open;
-    audio_element_state_t       state;
+    bool is_open;
+    audio_element_state_t state;
 
-    events_type_t               events_type;
-    audio_event_iface_handle_t  iface_event;
-    audio_callback_t            callback_event;
+    events_type_t events_type;
+    audio_event_iface_handle_t iface_event;
+    audio_callback_t callback_event;
 
-    int                         buf_size;
-    char                        *buf;
+    int buf_size;
+    char *buf;
 
-    char                        *tag;
-    int                         task_stack;
-    int                         task_prio;
-    int                         task_core;
-    xSemaphoreHandle            lock;
-    audio_element_info_t        info;
-    audio_element_info_t        *report_info;
+    char *tag;
+    int task_stack;
+    int task_prio;
+    int task_core;
+    xSemaphoreHandle lock;
+    audio_element_info_t info;
+    audio_element_info_t *report_info;
 
-    bool                        stack_in_ext;
-    audio_thread_t              audio_thread;
+    bool stack_in_ext;
+    audio_thread_t audio_thread;
 
     /* PrivateData */
-    void                        *data;
-    EventGroupHandle_t          state_event;
-    int                         input_wait_time;
-    int                         output_wait_time;
-    int                         out_buf_size_expect;
-    int                         out_rb_size;
-    bool                        is_running;
-    bool                        task_run;
-    bool                        stopping;
+    void *data;
+    EventGroupHandle_t state_event;
+    int input_wait_time;
+    int output_wait_time;
+    int out_buf_size_expect;
+    int out_rb_size;
+    bool is_running;
+    bool task_run;
+    bool stopping;
 };
 
 const static int STOPPED_BIT = BIT0;
@@ -132,25 +132,22 @@ const static int TASK_CREATED_BIT = BIT3;
 const static int TASK_DESTROYED_BIT = BIT4;
 const static int PAUSED_BIT = BIT5;
 
-static esp_err_t audio_element_force_set_state(audio_element_handle_t el, audio_element_state_t new_state)
-{
+static esp_err_t audio_element_force_set_state(audio_element_handle_t el, audio_element_state_t new_state) {
     el->state = new_state;
     return ESP_OK;
 }
 
-static esp_err_t audio_element_cmd_send(audio_element_handle_t el, audio_element_msg_cmd_t cmd)
-{
+static esp_err_t audio_element_cmd_send(audio_element_handle_t el, audio_element_msg_cmd_t cmd) {
     audio_event_iface_msg_t msg = {
-        .source = el,
-        .source_type = AUDIO_ELEMENT_TYPE_ELEMENT,
-        .cmd = cmd,
+            .source = el,
+            .source_type = AUDIO_ELEMENT_TYPE_ELEMENT,
+            .cmd = cmd,
     };
     ESP_LOGV(TAG, "[%s]evt internal cmd = %d", el->tag, msg.cmd);
     return audio_event_iface_cmd(el->iface_event, &msg);
 }
 
-static esp_err_t audio_element_msg_sendout(audio_element_handle_t el, audio_event_iface_msg_t *msg)
-{
+static esp_err_t audio_element_msg_sendout(audio_element_handle_t el, audio_event_iface_msg_t *msg) {
     msg->source = el;
     msg->source_type = AUDIO_ELEMENT_TYPE_ELEMENT;
     if (el->events_type == EVENTS_TYPE_CB && el->callback_event.cb) {
@@ -159,8 +156,7 @@ static esp_err_t audio_element_msg_sendout(audio_element_handle_t el, audio_even
     return audio_event_iface_sendout(el->iface_event, msg);
 }
 
-esp_err_t audio_element_process_init(audio_element_handle_t el)
-{
+esp_err_t audio_element_process_init(audio_element_handle_t el) {
     if (el->open == NULL) {
         el->is_open = true;
         xEventGroupSetBits(el->state_event, STARTED_BIT);
@@ -180,8 +176,7 @@ esp_err_t audio_element_process_init(audio_element_handle_t el)
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_process_deinit(audio_element_handle_t el)
-{
+esp_err_t audio_element_process_deinit(audio_element_handle_t el) {
     if (el->is_open && el->close) {
         ESP_LOGV(TAG, "[%s] will be closed, line %d", el->tag, __LINE__);
         el->close(el);
@@ -190,9 +185,8 @@ esp_err_t audio_element_process_deinit(audio_element_handle_t el)
     return ESP_OK;
 }
 
-static esp_err_t audio_element_on_cmd(audio_event_iface_msg_t *msg, void *context)
-{
-    audio_element_handle_t el = (audio_element_handle_t)context;
+static esp_err_t audio_element_on_cmd(audio_event_iface_msg_t *msg, void *context) {
+    audio_element_handle_t el = (audio_element_handle_t) context;
 
     if (msg->source_type != AUDIO_ELEMENT_TYPE_ELEMENT) {
         ESP_LOGE(TAG, "[%s] Invalid event type, this event should be ELEMENT type", el->tag);
@@ -281,8 +275,7 @@ static esp_err_t audio_element_on_cmd(audio_event_iface_msg_t *msg, void *contex
     return ESP_OK;
 }
 
-static esp_err_t audio_element_process_running(audio_element_handle_t el)
-{
+static esp_err_t audio_element_process_running(audio_element_handle_t el) {
     int process_len = -1;
     if (el->state < AEL_STATE_RUNNING || !el->is_running) {
         return ESP_ERR_INVALID_STATE;
@@ -326,8 +319,7 @@ static esp_err_t audio_element_process_running(audio_element_handle_t el)
     return ESP_OK;
 }
 
-audio_element_err_t audio_element_input(audio_element_handle_t el, char *buffer, int wanted_size)
-{
+audio_element_err_t audio_element_input(audio_element_handle_t el, char *buffer, int wanted_size) {
     int in_len = 0;
     if (el->read_type == IO_TYPE_CB) {
         if (el->in.read_cb.cb == NULL) {
@@ -374,8 +366,7 @@ audio_element_err_t audio_element_input(audio_element_handle_t el, char *buffer,
     return in_len;
 }
 
-audio_element_err_t audio_element_output(audio_element_handle_t el, char *buffer, int write_size)
-{
+audio_element_err_t audio_element_output(audio_element_handle_t el, char *buffer, int write_size) {
     int output_len = 0;
     if (el->write_type == IO_TYPE_CB) {
         if (el->out.write_cb.cb && write_size) {
@@ -418,9 +409,9 @@ audio_element_err_t audio_element_output(audio_element_handle_t el, char *buffer
     }
     return output_len;
 }
-void audio_element_task(void *pv)
-{
-    audio_element_handle_t el = (audio_element_handle_t)pv;
+
+void audio_element_task(void *pv) {
+    audio_element_handle_t el = (audio_element_handle_t) pv;
     el->task_run = true;
     xEventGroupSetBits(el->state_event, TASK_CREATED_BIT);
     audio_element_force_set_state(el, AEL_STATE_INIT);
@@ -456,37 +447,31 @@ void audio_element_task(void *pv)
     audio_thread_delete_task(&el->audio_thread);
 }
 
-esp_err_t audio_element_reset_state(audio_element_handle_t el)
-{
+esp_err_t audio_element_reset_state(audio_element_handle_t el) {
     return audio_element_force_set_state(el, AEL_STATE_INIT);
 }
 
-audio_element_state_t audio_element_get_state(audio_element_handle_t el)
-{
+audio_element_state_t audio_element_get_state(audio_element_handle_t el) {
     return el->state;
 }
 
-QueueHandle_t audio_element_get_event_queue(audio_element_handle_t el)
-{
+QueueHandle_t audio_element_get_event_queue(audio_element_handle_t el) {
     if (!el) {
         return NULL;
     }
     return audio_event_iface_get_queue_handle(el->iface_event);
 }
 
-esp_err_t audio_element_setdata(audio_element_handle_t el, void *data)
-{
+esp_err_t audio_element_setdata(audio_element_handle_t el, void *data) {
     el->data = data;
     return ESP_OK;
 }
 
-void *audio_element_getdata(audio_element_handle_t el)
-{
+void *audio_element_getdata(audio_element_handle_t el) {
     return el->data;
 }
 
-esp_err_t audio_element_set_tag(audio_element_handle_t el, const char *tag)
-{
+esp_err_t audio_element_set_tag(audio_element_handle_t el, const char *tag) {
     if (el->tag) {
         audio_free(el->tag);
         el->tag = NULL;
@@ -501,13 +486,11 @@ esp_err_t audio_element_set_tag(audio_element_handle_t el, const char *tag)
     return ESP_OK;
 }
 
-char *audio_element_get_tag(audio_element_handle_t el)
-{
+char *audio_element_get_tag(audio_element_handle_t el) {
     return el->tag;
 }
 
-esp_err_t audio_element_set_uri(audio_element_handle_t el, const char *uri)
-{
+esp_err_t audio_element_set_uri(audio_element_handle_t el, const char *uri) {
     if (el->info.uri) {
         audio_free(el->info.uri);
         el->info.uri = NULL;
@@ -522,31 +505,26 @@ esp_err_t audio_element_set_uri(audio_element_handle_t el, const char *uri)
     return ESP_OK;
 }
 
-char *audio_element_get_uri(audio_element_handle_t el)
-{
+char *audio_element_get_uri(audio_element_handle_t el) {
     return el->info.uri;
 }
 
-esp_err_t audio_element_set_event_callback(audio_element_handle_t el, event_cb_func cb_func, void *ctx)
-{
+esp_err_t audio_element_set_event_callback(audio_element_handle_t el, event_cb_func cb_func, void *ctx) {
     el->events_type = EVENTS_TYPE_CB;
     el->callback_event.cb = cb_func;
     el->callback_event.ctx = ctx;
     return ESP_OK;
 }
 
-esp_err_t audio_element_msg_set_listener(audio_element_handle_t el, audio_event_iface_handle_t listener)
-{
+esp_err_t audio_element_msg_set_listener(audio_element_handle_t el, audio_event_iface_handle_t listener) {
     return audio_event_iface_set_listener(el->iface_event, listener);
 }
 
-esp_err_t audio_element_msg_remove_listener(audio_element_handle_t el, audio_event_iface_handle_t listener)
-{
+esp_err_t audio_element_msg_remove_listener(audio_element_handle_t el, audio_event_iface_handle_t listener) {
     return audio_event_iface_remove_listener(listener, el->iface_event);
 }
 
-esp_err_t audio_element_setinfo(audio_element_handle_t el, audio_element_info_t *info)
-{
+esp_err_t audio_element_setinfo(audio_element_handle_t el, audio_element_info_t *info) {
     if (info && el) {
         //FIXME: We will got reset if lock mutex here
         mutex_lock(el->lock);
@@ -557,8 +535,7 @@ esp_err_t audio_element_setinfo(audio_element_handle_t el, audio_element_info_t 
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_getinfo(audio_element_handle_t el, audio_element_info_t *info)
-{
+esp_err_t audio_element_getinfo(audio_element_handle_t el, audio_element_info_t *info) {
     if (info && el) {
         mutex_lock(el->lock);
         memcpy(info, &el->info, sizeof(audio_element_info_t));
@@ -568,10 +545,19 @@ esp_err_t audio_element_getinfo(audio_element_handle_t el, audio_element_info_t 
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_report_info(audio_element_handle_t el)
-{
+esp_err_t audio_element_getstate(audio_element_handle_t el, audio_element_state_t *state) {
+    if (state && el) {
+        mutex_lock(el->lock);
+        *state = el->state;
+        mutex_unlock(el->lock);
+        return ESP_OK;
+    }
+    return ESP_FAIL;
+}
+
+esp_err_t audio_element_report_info(audio_element_handle_t el) {
     if (el) {
-        audio_event_iface_msg_t msg = { 0 };
+        audio_event_iface_msg_t msg = {0};
         msg.cmd = AEL_MSG_CMD_REPORT_MUSIC_INFO;
         msg.data = NULL;
         ESP_LOGD(TAG, "REPORT_INFO,[%s]evt out cmd:%d,", el->tag, msg.cmd);
@@ -581,10 +567,9 @@ esp_err_t audio_element_report_info(audio_element_handle_t el)
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_report_codec_fmt(audio_element_handle_t el)
-{
+esp_err_t audio_element_report_codec_fmt(audio_element_handle_t el) {
     if (el) {
-        audio_event_iface_msg_t msg = { 0 };
+        audio_event_iface_msg_t msg = {0};
         msg.cmd = AEL_MSG_CMD_REPORT_CODEC_FMT;
         msg.data = NULL;
         ESP_LOGD(TAG, "REPORT_FMT,[%s]evt out cmd:%d,", el->tag, msg.cmd);
@@ -594,20 +579,18 @@ esp_err_t audio_element_report_codec_fmt(audio_element_handle_t el)
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_report_status(audio_element_handle_t el, audio_element_status_t status)
-{
-    audio_event_iface_msg_t msg = { 0 };
+esp_err_t audio_element_report_status(audio_element_handle_t el, audio_element_status_t status) {
+    audio_event_iface_msg_t msg = {0};
     msg.cmd = AEL_MSG_CMD_REPORT_STATUS;
-    msg.data = (void *)status;
+    msg.data = (void *) status;
     msg.data_len = sizeof(status);
     ESP_LOGD(TAG, "REPORT_STATUS,[%s]evt out cmd = %d,status:%d", el->tag, msg.cmd, status);
     return audio_element_msg_sendout(el, &msg);
 }
 
-esp_err_t audio_element_report_pos(audio_element_handle_t el)
-{
+esp_err_t audio_element_report_pos(audio_element_handle_t el) {
     if (el) {
-        audio_event_iface_msg_t msg = { 0 };
+        audio_event_iface_msg_t msg = {0};
         msg.cmd = AEL_MSG_CMD_REPORT_POSITION;
         if (el->report_info == NULL) {
             el->report_info = audio_calloc(1, sizeof(audio_element_info_t));
@@ -624,8 +607,7 @@ esp_err_t audio_element_report_pos(audio_element_handle_t el)
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_finish_state(audio_element_handle_t el)
-{
+esp_err_t audio_element_finish_state(audio_element_handle_t el) {
     if (el->task_stack <= 0) {
         el->state = AEL_STATE_FINISHED;
         audio_element_report_status(el, AEL_STATUS_STATE_FINISHED);
@@ -636,14 +618,12 @@ esp_err_t audio_element_finish_state(audio_element_handle_t el)
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_change_cmd(audio_element_handle_t el, audio_element_msg_cmd_t cmd)
-{
+esp_err_t audio_element_change_cmd(audio_element_handle_t el, audio_element_msg_cmd_t cmd) {
     AUDIO_NULL_CHECK(TAG, el, return ESP_ERR_INVALID_ARG);
     return audio_element_cmd_send(el, cmd);
 }
 
-esp_err_t audio_element_reset_input_ringbuf(audio_element_handle_t el)
-{
+esp_err_t audio_element_reset_input_ringbuf(audio_element_handle_t el) {
     if (el->read_type != IO_TYPE_RB) {
         return ESP_FAIL;
     }
@@ -659,8 +639,7 @@ esp_err_t audio_element_reset_input_ringbuf(audio_element_handle_t el)
     return ret;
 }
 
-esp_err_t audio_element_reset_output_ringbuf(audio_element_handle_t el)
-{
+esp_err_t audio_element_reset_output_ringbuf(audio_element_handle_t el) {
     if (el->write_type != IO_TYPE_RB) {
         return ESP_FAIL;
     }
@@ -676,8 +655,7 @@ esp_err_t audio_element_reset_output_ringbuf(audio_element_handle_t el)
     return ESP_OK;
 }
 
-esp_err_t audio_element_abort_input_ringbuf(audio_element_handle_t el)
-{
+esp_err_t audio_element_abort_input_ringbuf(audio_element_handle_t el) {
     if (el->read_type != IO_TYPE_RB) {
         return ESP_FAIL;
     }
@@ -693,8 +671,7 @@ esp_err_t audio_element_abort_input_ringbuf(audio_element_handle_t el)
     return ESP_OK;
 }
 
-esp_err_t audio_element_abort_output_ringbuf(audio_element_handle_t el)
-{
+esp_err_t audio_element_abort_output_ringbuf(audio_element_handle_t el) {
     if (el->write_type != IO_TYPE_RB) {
         return ESP_FAIL;
     }
@@ -710,8 +687,7 @@ esp_err_t audio_element_abort_output_ringbuf(audio_element_handle_t el)
     return ESP_OK;
 }
 
-esp_err_t audio_element_set_ringbuf_done(audio_element_handle_t el)
-{
+esp_err_t audio_element_set_ringbuf_done(audio_element_handle_t el) {
     int ret = ESP_OK;
     if (NULL == el) {
         return ESP_FAIL;
@@ -727,8 +703,7 @@ esp_err_t audio_element_set_ringbuf_done(audio_element_handle_t el)
     return ret;
 }
 
-esp_err_t audio_element_set_input_ringbuf(audio_element_handle_t el, ringbuf_handle_t rb)
-{
+esp_err_t audio_element_set_input_ringbuf(audio_element_handle_t el, ringbuf_handle_t rb) {
     if (rb) {
         el->in.input_rb = rb;
         el->read_type = IO_TYPE_RB;
@@ -738,8 +713,7 @@ esp_err_t audio_element_set_input_ringbuf(audio_element_handle_t el, ringbuf_han
     return ESP_OK;
 }
 
-ringbuf_handle_t audio_element_get_input_ringbuf(audio_element_handle_t el)
-{
+ringbuf_handle_t audio_element_get_input_ringbuf(audio_element_handle_t el) {
     if (el->read_type == IO_TYPE_RB) {
         return el->in.input_rb;
     } else {
@@ -747,8 +721,7 @@ ringbuf_handle_t audio_element_get_input_ringbuf(audio_element_handle_t el)
     }
 }
 
-esp_err_t audio_element_set_output_ringbuf(audio_element_handle_t el, ringbuf_handle_t rb)
-{
+esp_err_t audio_element_set_output_ringbuf(audio_element_handle_t el, ringbuf_handle_t rb) {
     if (rb) {
         el->out.output_rb = rb;
         el->write_type = IO_TYPE_RB;
@@ -758,8 +731,7 @@ esp_err_t audio_element_set_output_ringbuf(audio_element_handle_t el, ringbuf_ha
     return ESP_OK;
 }
 
-ringbuf_handle_t audio_element_get_output_ringbuf(audio_element_handle_t el)
-{
+ringbuf_handle_t audio_element_get_output_ringbuf(audio_element_handle_t el) {
     if (el->write_type == IO_TYPE_RB) {
         return el->out.output_rb;
     } else {
@@ -767,8 +739,7 @@ ringbuf_handle_t audio_element_get_output_ringbuf(audio_element_handle_t el)
     }
 }
 
-esp_err_t audio_element_set_input_timeout(audio_element_handle_t el, TickType_t timeout)
-{
+esp_err_t audio_element_set_input_timeout(audio_element_handle_t el, TickType_t timeout) {
     if (el) {
         el->input_wait_time = timeout;
         return ESP_OK;
@@ -776,8 +747,7 @@ esp_err_t audio_element_set_input_timeout(audio_element_handle_t el, TickType_t 
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_set_output_timeout(audio_element_handle_t el, TickType_t timeout)
-{
+esp_err_t audio_element_set_output_timeout(audio_element_handle_t el, TickType_t timeout) {
     if (el) {
         el->output_wait_time = timeout;
         return ESP_OK;
@@ -785,16 +755,14 @@ esp_err_t audio_element_set_output_timeout(audio_element_handle_t el, TickType_t
     return ESP_FAIL;
 }
 
-int audio_element_get_output_ringbuf_size(audio_element_handle_t el)
-{
+int audio_element_get_output_ringbuf_size(audio_element_handle_t el) {
     if (el) {
         return el->out_rb_size;
     }
     return 0;
 }
 
-esp_err_t audio_element_set_output_ringbuf_size(audio_element_handle_t el, int rb_size)
-{
+esp_err_t audio_element_set_output_ringbuf_size(audio_element_handle_t el, int rb_size) {
     if (el) {
         el->out_rb_size = rb_size;
         return ESP_OK;
@@ -802,8 +770,7 @@ esp_err_t audio_element_set_output_ringbuf_size(audio_element_handle_t el, int r
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_set_read_cb(audio_element_handle_t el, stream_func fn, void *context)
-{
+esp_err_t audio_element_set_read_cb(audio_element_handle_t el, stream_func fn, void *context) {
     if (el) {
         el->in.read_cb.cb = fn;
         el->in.read_cb.ctx = context;
@@ -813,8 +780,7 @@ esp_err_t audio_element_set_read_cb(audio_element_handle_t el, stream_func fn, v
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_set_write_cb(audio_element_handle_t el, stream_func fn, void *context)
-{
+esp_err_t audio_element_set_write_cb(audio_element_handle_t el, stream_func fn, void *context) {
     if (el) {
         el->out.write_cb.cb = fn;
         el->out.write_cb.ctx = context;
@@ -824,8 +790,7 @@ esp_err_t audio_element_set_write_cb(audio_element_handle_t el, stream_func fn, 
     return ESP_FAIL;
 }
 
-esp_err_t audio_element_wait_for_stop(audio_element_handle_t el)
-{
+esp_err_t audio_element_wait_for_stop(audio_element_handle_t el) {
     if (el->state == AEL_STATE_STOPPED
         || el->state == AEL_STATE_INIT) {
         ESP_LOGD(TAG, "[%s] Element already stopped(%d), no need waiting", el->tag, el->state);
@@ -839,8 +804,7 @@ esp_err_t audio_element_wait_for_stop(audio_element_handle_t el)
     return ret;
 }
 
-esp_err_t audio_element_wait_for_buffer(audio_element_handle_t el, int size_expect, TickType_t timeout)
-{
+esp_err_t audio_element_wait_for_buffer(audio_element_handle_t el, int size_expect, TickType_t timeout) {
     int ret = ESP_FAIL;
     el->out_buf_size_expect = size_expect;
     if (el->out.output_rb) {
@@ -855,8 +819,7 @@ esp_err_t audio_element_wait_for_buffer(audio_element_handle_t el, int size_expe
     return ret;
 }
 
-audio_element_handle_t audio_element_init(audio_element_cfg_t *config)
-{
+audio_element_handle_t audio_element_init(audio_element_cfg_t *config) {
     audio_element_handle_t el = audio_calloc(1, sizeof(struct audio_element));
 
     AUDIO_MEM_CHECK(TAG, el, {
@@ -868,12 +831,13 @@ audio_element_handle_t audio_element_init(audio_element_cfg_t *config)
     evt_cfg.context = el;
     evt_cfg.queue_set_size = 0; // Element have no queue_set by default.
     bool _success =
-        (
-            ((config->tag ? audio_element_set_tag(el, config->tag) : audio_element_set_tag(el, "unknown")) == ESP_OK) &&
-            (el->lock           = mutex_create())                   &&
-            (el->iface_event    = audio_event_iface_init(&evt_cfg)) &&
-            (el->state_event    = xEventGroupCreate())
-        );
+            (
+                    ((config->tag ? audio_element_set_tag(el, config->tag) : audio_element_set_tag(el, "unknown")) ==
+                     ESP_OK) &&
+                    (el->lock = mutex_create()) &&
+                    (el->iface_event = audio_event_iface_init(&evt_cfg)) &&
+                    (el->state_event = xEventGroupCreate())
+            );
 
     AUDIO_MEM_CHECK(TAG, _success, goto _element_init_failed);
 
@@ -885,11 +849,11 @@ audio_element_handle_t audio_element_init(audio_element_cfg_t *config)
     el->multi_in.max_rb_num = config->multi_in_rb_num;
     el->multi_out.max_rb_num = config->multi_out_rb_num;
     if (el->multi_in.max_rb_num > 0) {
-        el->multi_in.rb = (ringbuf_handle_t *)audio_calloc(el->multi_in.max_rb_num, sizeof(ringbuf_handle_t));
+        el->multi_in.rb = (ringbuf_handle_t *) audio_calloc(el->multi_in.max_rb_num, sizeof(ringbuf_handle_t));
         AUDIO_MEM_CHECK(TAG, el->multi_in.rb, goto _element_init_failed);
     }
     if (el->multi_out.max_rb_num > 0) {
-        el->multi_out.rb = (ringbuf_handle_t *)audio_calloc(el->multi_out.max_rb_num, sizeof(ringbuf_handle_t));
+        el->multi_out.rb = (ringbuf_handle_t *) audio_calloc(el->multi_out.max_rb_num, sizeof(ringbuf_handle_t));
         AUDIO_MEM_CHECK(TAG, el->multi_out.rb, goto _element_init_failed);
     }
 
@@ -912,7 +876,7 @@ audio_element_handle_t audio_element_init(audio_element_cfg_t *config)
     } else {
         el->out_rb_size = DEFAULT_ELEMENT_RINGBUF_SIZE;
     }
-    el->data = config ->data;
+    el->data = config->data;
 
     el->state = AEL_STATE_INIT;
     el->buf_size = config->buffer_len;
@@ -938,7 +902,7 @@ audio_element_handle_t audio_element_init(audio_element_cfg_t *config)
 
     el->events_type = EVENTS_TYPE_Q;
     return el;
-_element_init_failed:
+    _element_init_failed:
     if (el->lock) {
         mutex_destroy(el->lock);
     }
@@ -964,8 +928,7 @@ _element_init_failed:
     return NULL;
 }
 
-esp_err_t audio_element_deinit(audio_element_handle_t el)
-{
+esp_err_t audio_element_deinit(audio_element_handle_t el) {
     audio_element_stop(el);
     audio_element_wait_for_stop(el);
     audio_element_terminate(el);
@@ -995,8 +958,7 @@ esp_err_t audio_element_deinit(audio_element_handle_t el)
     return ESP_OK;
 }
 
-esp_err_t audio_element_run(audio_element_handle_t el)
-{
+esp_err_t audio_element_run(audio_element_handle_t el) {
     char task_name[32];
     esp_err_t ret = ESP_FAIL;
     if (el->task_run) {
@@ -1030,8 +992,7 @@ esp_err_t audio_element_run(audio_element_handle_t el)
     return ret;
 }
 
-esp_err_t audio_element_terminate(audio_element_handle_t el)
-{
+esp_err_t audio_element_terminate(audio_element_handle_t el) {
     if (!el->task_run) {
         ESP_LOGW(TAG, "[%s] Element has not create when AUDIO_ELEMENT_TERMINATE", el->tag);
         return ESP_OK;
@@ -1055,8 +1016,7 @@ esp_err_t audio_element_terminate(audio_element_handle_t el)
     return ret;
 }
 
-esp_err_t audio_element_pause(audio_element_handle_t el)
-{
+esp_err_t audio_element_pause(audio_element_handle_t el) {
     if (!el->task_run) {
         ESP_LOGW(TAG, "[%s] Element has not create when AUDIO_ELEMENT_PAUSE", el->tag);
         return ESP_FAIL;
@@ -1084,8 +1044,7 @@ esp_err_t audio_element_pause(audio_element_handle_t el)
     return ret;
 }
 
-esp_err_t audio_element_resume(audio_element_handle_t el, float wait_for_rb_threshold, TickType_t timeout)
-{
+esp_err_t audio_element_resume(audio_element_handle_t el, float wait_for_rb_threshold, TickType_t timeout) {
     if (!el->task_run) {
         ESP_LOGW(TAG, "[%s] Element has not create when AUDIO_ELEMENT_RESUME", el->tag);
         return ESP_FAIL;
@@ -1113,7 +1072,7 @@ esp_err_t audio_element_resume(audio_element_handle_t el, float wait_for_rb_thre
     if (wait_for_rb_threshold > 1 || wait_for_rb_threshold < 0) {
         return ESP_FAIL;
     }
-    int ret =  ESP_OK;
+    int ret = ESP_OK;
     audio_element_cmd_send(el, AEL_MSG_CMD_RESUME);
     if (wait_for_rb_threshold != 0 && el->read_type == IO_TYPE_RB) {
         ret = audio_element_wait_for_buffer(el, rb_get_size(el->in.input_rb) * wait_for_rb_threshold, timeout);
@@ -1121,8 +1080,7 @@ esp_err_t audio_element_resume(audio_element_handle_t el, float wait_for_rb_thre
     return ret;
 }
 
-esp_err_t audio_element_stop(audio_element_handle_t el)
-{
+esp_err_t audio_element_stop(audio_element_handle_t el) {
     if (!el->task_run) {
         ESP_LOGD(TAG, "[%s] Element has not create when AUDIO_ELEMENT_STOP", el->tag);
         return ESP_FAIL;
@@ -1162,8 +1120,7 @@ esp_err_t audio_element_stop(audio_element_handle_t el)
     return ESP_OK;
 }
 
-esp_err_t audio_element_wait_for_stop_ms(audio_element_handle_t el, TickType_t ticks_to_wait)
-{
+esp_err_t audio_element_wait_for_stop_ms(audio_element_handle_t el, TickType_t ticks_to_wait) {
     if (el->state == AEL_STATE_STOPPED
         || el->state == AEL_STATE_INIT
         || el->state == AEL_STATE_FINISHED) {
@@ -1178,11 +1135,12 @@ esp_err_t audio_element_wait_for_stop_ms(audio_element_handle_t el, TickType_t t
     return ret;
 }
 
-esp_err_t audio_element_multi_input(audio_element_handle_t el, char *buffer, int wanted_size, int index, TickType_t ticks_to_wait)
-{
+esp_err_t audio_element_multi_input(audio_element_handle_t el, char *buffer, int wanted_size, int index,
+                                    TickType_t ticks_to_wait) {
     esp_err_t ret = ESP_OK;
     if (index >= el->multi_in.max_rb_num) {
-        ESP_LOGE(TAG, "The index of ringbuffer is gather than and equal to ringbuffer maximum (%d). line %d", el->multi_in.max_rb_num, __LINE__);
+        ESP_LOGE(TAG, "The index of ringbuffer is gather than and equal to ringbuffer maximum (%d). line %d",
+                 el->multi_in.max_rb_num, __LINE__);
         return ESP_FAIL;
     }
     if (el->multi_in.rb[index]) {
@@ -1191,8 +1149,8 @@ esp_err_t audio_element_multi_input(audio_element_handle_t el, char *buffer, int
     return ret;
 }
 
-esp_err_t audio_element_multi_output(audio_element_handle_t el, char *buffer, int wanted_size, TickType_t ticks_to_wait)
-{
+esp_err_t
+audio_element_multi_output(audio_element_handle_t el, char *buffer, int wanted_size, TickType_t ticks_to_wait) {
     esp_err_t ret = ESP_OK;
     for (int i = 0; i < el->multi_out.max_rb_num; ++i) {
         if (el->multi_out.rb[i]) {
@@ -1202,8 +1160,7 @@ esp_err_t audio_element_multi_output(audio_element_handle_t el, char *buffer, in
     return ret;
 }
 
-esp_err_t audio_element_set_multi_input_ringbuf(audio_element_handle_t el, ringbuf_handle_t rb, int index)
-{
+esp_err_t audio_element_set_multi_input_ringbuf(audio_element_handle_t el, ringbuf_handle_t rb, int index) {
     if ((index < el->multi_in.max_rb_num) && rb) {
         el->multi_in.rb[index] = rb;
         return ESP_OK;
@@ -1211,8 +1168,7 @@ esp_err_t audio_element_set_multi_input_ringbuf(audio_element_handle_t el, ringb
     return ESP_ERR_INVALID_ARG;
 }
 
-esp_err_t audio_element_set_multi_output_ringbuf(audio_element_handle_t el, ringbuf_handle_t rb, int index)
-{
+esp_err_t audio_element_set_multi_output_ringbuf(audio_element_handle_t el, ringbuf_handle_t rb, int index) {
     if ((index < el->multi_out.max_rb_num) && rb) {
         el->multi_out.rb[index] = rb;
         return ESP_OK;
@@ -1220,24 +1176,21 @@ esp_err_t audio_element_set_multi_output_ringbuf(audio_element_handle_t el, ring
     return ESP_ERR_INVALID_ARG;
 }
 
-ringbuf_handle_t audio_element_get_multi_input_ringbuf(audio_element_handle_t el, int index)
-{
+ringbuf_handle_t audio_element_get_multi_input_ringbuf(audio_element_handle_t el, int index) {
     if (index < el->multi_in.max_rb_num) {
         return el->multi_in.rb[index];
     }
     return NULL;
 }
 
-ringbuf_handle_t audio_element_get_multi_output_ringbuf(audio_element_handle_t el, int index)
-{
+ringbuf_handle_t audio_element_get_multi_output_ringbuf(audio_element_handle_t el, int index) {
     if (index < el->multi_out.max_rb_num) {
         return el->multi_out.rb[index];
     }
     return NULL;
 }
 
-esp_err_t audio_element_seek(audio_element_handle_t el, void *in_data, int in_size, void *out_data, int *out_size)
-{
+esp_err_t audio_element_seek(audio_element_handle_t el, void *in_data, int in_size, void *out_data, int *out_size) {
     esp_err_t ret = ESP_OK;
     if (el && el->seek) {
         ret = el->seek(el, in_data, in_size, out_data, out_size);

@@ -2,13 +2,11 @@
 // Created by jaica on 15.04.2020.
 //
 
-#define CORE_DEBUG_LEVEL ARDUHAL_LOG_LEVEL_VERBOSE
-
 #include "Step.h"
 #include "esp_log.h"
 #include <Arduino.h>
 
-const char *STEP_TAG = "STEP";
+#define STEP_TAG "STEP"
 
 #define NB_OF_STEPS_FOR_RHYTHM 5
 #define STEP_DURATION_FOR_SLOW_RHYTHM 1000
