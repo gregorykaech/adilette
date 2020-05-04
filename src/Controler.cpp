@@ -23,10 +23,10 @@
 #define WIFI_PWD "adilette"
 #define BT_LOCAL_DEVICE_NAME "ADILETTE_BT"
 
-#define IMU_ADXL345
-#define IMU_BMI160
-
 #define TAG_CTRL "CONTROLER_ADILETTE"
+
+#define ADXL345 0
+#define BMI160 1
 
 //
 // File system
@@ -68,6 +68,7 @@ bool Controler::isSerialInitialized() {
 void Controler::initializeAccelerometer() {
     if (!accelerometerInitialized) {
         ESP_LOGI(TAG_CTRL, "Initialize accelerometer");
+#if ADXL345
         adxl = new ADXL345();
         adxl->powerOn();                     // Power on the ADXL345
         adxl->setActivityXYZ(0, 0, 0);       // Disable movement detection
@@ -84,6 +85,16 @@ void Controler::initializeAccelerometer() {
         ESP_LOGI(TAG_CTRL, "  > tapDetectionOnX:%d", adxl->isTapDetectionOnX());
         ESP_LOGI(TAG_CTRL, "  > tapDetectionOnY:%d", adxl->isTapDetectionOnY());
         ESP_LOGI(TAG_CTRL, "  > tapDetectionOnZ:%d", adxl->isTapDetectionOnZ());
+#elif BMI160
+        bmi160 = new DFRobot_BMI160();
+        const int8_t i2c_addr = 0x69;
+        bmi160->I2cInit(i2c_addr);
+        bmi160->setInt(2);
+        bmi160->setStepCounter();
+        bmi160->setStepPowerMode(bmi160->stepNormalPowerMode);
+        ESP_LOGI(TAG_CTRL, "DFRobot BMI160");
+        ESP_LOGI(TAG_CTRL, "  > Step counter initialized");
+#endif
         accelerometerInitialized = true;
     }
 }
@@ -94,8 +105,17 @@ bool Controler::isAccelerometerInitialized() {
 
 bool Controler::isNewTap() {
     if (accelerometerInitialized) {
+#if ADXL345
         byte interrupts = adxl->getInterruptSource();
         return adxl->triggered(interrupts, ADXL345_SINGLE_TAP);
+#elif BMI160
+        uint16_t stepCounter = 0;
+        bmi160->readStepCounter(&stepCounter);
+        if (step < stepCounter) {
+            step = stepCounter;
+            return true;
+        }
+#endif
     }
     return false;
 }
@@ -338,7 +358,7 @@ void Controler::enableWebserver(const Step *step, bool *adminMode) {
 
         // battery check
         webserver->on("/battery", HTTP_GET, [](AsyncWebServerRequest *request) {
-            ESP_LOGD(TAG_CTRL, "GET /battery");
+//            ESP_LOGD(TAG_CTRL, "GET /battery");
             request->send(200, "text/plain", String(analogRead(35) / 4096.0 * 7.445));
         });
 

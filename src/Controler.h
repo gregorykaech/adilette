@@ -11,7 +11,7 @@
 #include <audio_pipeline.h>
 #include "Step.h"
 #include "esp_gap_bt_api.h"
-
+#include "DFRobot_BMI160.h"
 
 
 /**
@@ -63,6 +63,9 @@ public:
 private:
     AsyncWebServer *webserver;
     ADXL345 *adxl;
+    DFRobot_BMI160 *bmi160;
+    uint16_t step;
+
 
     esp_periph_handle_t bt_periph = nullptr;
     audio_pipeline_handle_t pipeline;

@@ -40,7 +40,6 @@ void writeRhythm(Step::Rhythm rhythm) {
     }
 }
 
-
 void setup() {
     esp_log_level_set("*", ESP_LOG_WARN);
     esp_log_level_set("CONTROLER_ADILETTE", ESP_LOG_DEBUG);

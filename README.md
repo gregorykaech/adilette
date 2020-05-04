@@ -59,7 +59,7 @@ __Remarque__: la batterie se recharche à l'aide du cable micro USB. On peut con
 Le morceau qui sera joué lorsque le rythme _slow_ sera actif doit s'appeler _slow.mp3_.
 Le rythme _middle_ correspondera au fichier _middle.mp3_ et le rythme _fast_ au fichier _fast.mp3_.
 <br>Pour remplacer un fichier
-- Section _Upload a file_, appuyer sur _Choisir un fichier_  
+- Section _File upload_, appuyer sur _Choisir un fichier_  
 - Selectionner un fichier mp3 puis appuyer sur _Ouvrir_
 - Un fois chargé, on peut écouter le morceau en tapant ``http://192.168.4.1/sd/slow.mp3`` ``middle.mp3`` ``fast.mp3``
 
@@ -67,6 +67,7 @@ Le rythme _middle_ correspondera au fichier _middle.mp3_ et le rythme _fast_ au 
 La console d'administration permet également
 - de contrôler l'état de charge de la batterie
 - d'afficher le rythme actuel:  _slow_, _middle_ ou _fast_
+- d'afficher le nombre de pas effectués
 - d'afficher le QR pour se connecter au WiFi
 - d'écouter le fichier ``slow.mp3`` ``middle.mp3`` ``fast.mp3``
 - de quitter le mode ``administartion`` 
